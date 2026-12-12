@@ -1,0 +1,10 @@
+# links.txt (Go5.DICEROLLER) — web addresses and pictures used on the pages.  Format:   name | link   (# = note, keep the  | )
+# A line that is EMPTY hides that picture. A line that is MISSING uses the built-in address. Pictures must be DIRECT image links.
+# Super Portal (back button on the home page) and the "more info" page
+super-portal | https://spgo5.github.io/Go5/
+info-site | https://sites.google.com/view/qmdjibotan/03-applications/06-other-tips-tricks/dws-divine-wisdom-sourcing
+d6-img | https://i.postimg.cc/sXZ0jFn4/d6_yellow_nh%C5%A9_1.png
+d8-img | https://i.postimg.cc/W3JfNR9G/d8_white_3.png
+d10-img | https://i.postimg.cc/fbnzz5LY/d10_Blue_solid_1.png
+result-icon | https://i.postimg.cc/2Sw1KPTF/2_d6.png
+deco-icon | https://i.postimg.cc/Qd3Ts8C0/tsutsuji_2.png
