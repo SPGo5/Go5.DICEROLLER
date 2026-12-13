@@ -183,6 +183,7 @@
         <button class="sp-btn sp-choice sp-choice--tile" type="button" data-val="10" onclick="diceSelType(10)"><img data-img="d10-img" alt="d10"><span>10-sided</span></button>
       </div>
       <div id="dice-rng"></div>
+      <div class="sp-hint sp-warn" id="dice-rng-warn" style="display:none;"></div>
       <button class="sp-btn dice-main-btn" type="button" onclick="diceSetupReps()">Set Up Dice →</button>
     </div>
 
@@ -488,7 +489,8 @@ let diceCount = 1, diceType = 6, diceSetup = {}, diceReps = [], diceResults = []
 const DICE_COLORS_TOP = '#ccff00', DICE_COLORS_LOW = '#b7b7b7';
 
 function diceSel(boxId, test) { document.querySelectorAll('#' + boxId + ' .sp-choice').forEach(function (b) { b.classList.toggle('is-on', test(b.getAttribute('data-val'))); }); }
-function diceSelCount(n) { diceCount = n; diceSel('dice-count-btns', function (v) { return parseInt(v) === n; }); }
+function diceRngCheck() { SPGo.random.checkCount(diceCount).then(function (t) { var w = document.getElementById('dice-rng-warn'); if (w) { w.textContent = t; w.style.display = t ? '' : 'none'; } }); }
+function diceSelCount(n) { diceCount = n; diceRngCheck(); diceSel('dice-count-btns', function (v) { return parseInt(v) === n; }); }
 function diceSelType(n) { diceType = n; diceSel('dice-type-picker', function (v) { return parseInt(v) === n; }); }
 function diceShow(id) { ['dice-setup', 'dice-rep', 'dice-rolling', 'dice-result'].forEach(function (x) { document.getElementById(x).style.display = x === id ? 'flex' : 'none'; }); window.scrollTo(0, 0); }
 function diceResetToSetup() { diceSelCount(1); diceSelType(6); diceSetup = {}; diceReps = []; diceResults = []; diceShow('dice-setup'); }
@@ -565,7 +567,7 @@ function diceStart() {
   SPGo.splash({ list: 'splashes.txt', key: 'dice_last_splash', splash: 'dice-splash-bg' });   // empty splashes.txt = solid colour
   SPGo.footer();
   SPGo.header();
-  SPGo.random.mount(document.getElementById('dice-rng'));
+  SPGo.random.mount(document.getElementById('dice-rng')); SPGo.random.onChange(diceRngCheck); diceRngCheck();
   diceLoadTxt().then(function () { var il = document.getElementById('dice-info-link'); if (il) { if (DICE_LINKS['info-site']) il.href = DICE_LINKS['info-site']; else il.style.display = 'none'; } });
   checkOAuthReturn();
 }
