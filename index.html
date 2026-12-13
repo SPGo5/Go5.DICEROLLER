@@ -19,7 +19,7 @@
   - Header_SubApp.txt : page-key | title | image link | sub-title — the header of each page.
   - splashes.txt   : splash picture pool, one DIRECT image link per line. EMPTY = a solid colour background.
   - links.txt      : Super Portal address, the "more info" page, and the pictures (3 dice, result icon, decoration). Empty line = picture hidden.
-  - Randomness: ANU Quantum / random.org are called straight from the page (no key); if one fails the page falls back to the browser's crypto random.
+  - Randomness: ALL of it is the shared SPGo.random (Go5.SHARED/spgo-extras.js section 14; wording in Go5.SHARED/randomness.txt). Nothing random is coded in this page.
   - Visit counter uses Stats sheet key "visits_diceroller".
   - Google sign-in redirect address = this page's address → add  https://spgo5.github.io/Go5.DICEROLLER/index.html  to "Authorized redirect URIs" in Google Cloud Console.
   ════════════════════════════════════════════════════════════
@@ -182,12 +182,7 @@
         <button class="sp-btn sp-choice sp-choice--tile" type="button" data-val="8" onclick="diceSelType(8)"><img data-img="d8-img" alt="d8"><span>8-sided</span></button>
         <button class="sp-btn sp-choice sp-choice--tile" type="button" data-val="10" onclick="diceSelType(10)"><img data-img="d10-img" alt="d10"><span>10-sided</span></button>
       </div>
-      <div class="sp-label">Randomness source?</div>
-      <div class="sp-choice-row" id="dice-src-picker">
-        <button class="sp-btn sp-choice sp-choice--tile is-on" type="button" data-val="quantum" onclick="diceSelSrc('quantum')"><span style="font-size:22px;">⚛️</span><span>Quantum</span></button>
-        <button class="sp-btn sp-choice sp-choice--tile" type="button" data-val="random-org" onclick="diceSelSrc('random-org')"><span style="font-size:22px;">📡</span><span>Atm.</span></button>
-        <button class="sp-btn sp-choice sp-choice--tile" type="button" data-val="crypto" onclick="diceSelSrc('crypto')"><span style="font-size:22px;">🔐</span><span>Crypto</span></button>
-      </div>
+      <div id="dice-rng"></div>
       <button class="sp-btn dice-main-btn" type="button" onclick="diceSetupReps()">Set Up Dice →</button>
     </div>
 
@@ -489,18 +484,17 @@ function diceBusyHide() { document.getElementById('dice-busy').classList.remove(
 // ================================================================
 // DICE ROLLER MODULE
 // ================================================================
-let diceCount = 1, diceType = 6, diceSrc = 'quantum', diceSetup = {}, diceReps = [], diceResults = [];
+let diceCount = 1, diceType = 6, diceSetup = {}, diceReps = [], diceResults = [];
 const DICE_COLORS_TOP = '#ccff00', DICE_COLORS_LOW = '#b7b7b7';
 
 function diceSel(boxId, test) { document.querySelectorAll('#' + boxId + ' .sp-choice').forEach(function (b) { b.classList.toggle('is-on', test(b.getAttribute('data-val'))); }); }
 function diceSelCount(n) { diceCount = n; diceSel('dice-count-btns', function (v) { return parseInt(v) === n; }); }
 function diceSelType(n) { diceType = n; diceSel('dice-type-picker', function (v) { return parseInt(v) === n; }); }
-function diceSelSrc(s) { diceSrc = s; diceSel('dice-src-picker', function (v) { return v === s; }); }
 function diceShow(id) { ['dice-setup', 'dice-rep', 'dice-rolling', 'dice-result'].forEach(function (x) { document.getElementById(x).style.display = x === id ? 'flex' : 'none'; }); window.scrollTo(0, 0); }
-function diceResetToSetup() { diceSelCount(1); diceSelType(6); diceSelSrc('quantum'); diceSetup = {}; diceReps = []; diceResults = []; diceShow('dice-setup'); }
+function diceResetToSetup() { diceSelCount(1); diceSelType(6); diceSetup = {}; diceReps = []; diceResults = []; diceShow('dice-setup'); }
 
 function diceSetupReps() {
-  diceSetup = { count: diceCount, type: diceType, src: diceSrc };
+  diceSetup = { count: diceCount, type: diceType };
   const grid = document.getElementById('dice-rep-grid'); grid.innerHTML = '';
   const img = DICE_LINKS['d' + diceType + '-img'] || '';
   for (let i = 1; i <= diceCount; i++) {
@@ -511,30 +505,10 @@ function diceSetupReps() {
   diceShow('dice-rep');
 }
 
-// ── randomness ──
-function diceCrypto(n) { const a = new Uint32Array(1); crypto.getRandomValues(a); return (a[0] % n) + 1; }
-async function diceRandomOrg(n) {
-  const r = await fetch('https://www.random.org/integers/?num=1&min=1&max=' + n + '&col=1&base=10&format=plain&rnd=new', { cache: 'no-store' });
-  if (!r.ok) throw new Error('unavailable');
-  const v = parseInt((await r.text()).trim(), 10);
-  if (isNaN(v) || v < 1 || v > n) throw new Error('bad response');
-  return v;
-}
-async function diceQuantum(n) {
-  const r = await fetch('https://qrng.anu.edu.au/API/jsonI.php?length=1&type=uint8', { cache: 'no-store' });
-  if (!r.ok) throw new Error('unavailable');
-  const j = await r.json();
-  if (!j.success || !j.data) throw new Error('bad response');
-  return (j.data[0] % n) + 1;
-}
-async function diceRand(n, src) {
-  if (src === 'random-org') { try { return await diceRandomOrg(n); } catch (e) { return diceCrypto(n); } }
-  if (src === 'quantum') { try { return await diceQuantum(n); } catch (e) { return diceCrypto(n); } }
-  return diceCrypto(n);
-}
+// ── randomness: all of it (picker, ANU counting, notices, wording) is the shared SPGo.random (Go5.SHARED/spgo-extras.js; texts in Go5.SHARED/randomness.txt) ──
 
 async function diceRoll() {
-  const count = diceSetup.count, type = diceSetup.type, src = diceSetup.src;
+  const count = diceSetup.count, type = diceSetup.type;
   diceReps = [];
   for (let i = 1; i <= count; i++) diceReps.push(document.getElementById('die-rep-' + i).value.trim() || '(unnamed)');
   const rollRow = document.getElementById('dice-roll-row'); rollRow.innerHTML = '';
@@ -544,8 +518,9 @@ async function diceRoll() {
   }
   diceShow('dice-rolling');
   const tick = setInterval(function () { rollRow.querySelectorAll('.die-anim').forEach(function (s) { s.textContent = Math.floor(Math.random() * type) + 1; }); }, 120);
-  const results = [];
-  for (let i = 0; i < count; i++) results.push(await diceRand(type, src));
+  let results;
+  try { results = (await SPGo.random.draw(type, count)).values; }                  // all the dice of one roll in ONE request
+  catch (e) { clearInterval(tick); diceShow('dice-rep'); return; }                 // cancelled
   clearInterval(tick);
   rollRow.querySelectorAll('.die-anim').forEach(function (d, i) { d.textContent = results[i]; d.style.animation = 'none'; });
   await new Promise(function (r) { setTimeout(r, 800); });
@@ -590,6 +565,7 @@ function diceStart() {
   SPGo.splash({ list: 'splashes.txt', key: 'dice_last_splash', splash: 'dice-splash-bg' });   // empty splashes.txt = solid colour
   SPGo.footer();
   SPGo.header();
+  SPGo.random.mount(document.getElementById('dice-rng'));
   diceLoadTxt().then(function () { var il = document.getElementById('dice-info-link'); if (il) { if (DICE_LINKS['info-site']) il.href = DICE_LINKS['info-site']; else il.style.display = 'none'; } });
   checkOAuthReturn();
 }
